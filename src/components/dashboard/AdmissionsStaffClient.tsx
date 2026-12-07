@@ -20,6 +20,7 @@ export function AdmissionsStaffClient() {
   const [msg, setMsg] = useState<string | null>(null);
   const [cycleId, setCycleId] = useState<string>("");
 
+  const [nameFilter, setNameFilter] = useState("");
   const [offerAppId, setOfferAppId] = useState("");
   const [offerExpires, setOfferExpires] = useState("");
   const [offerPayload, setOfferPayload] = useState("{}");
@@ -97,6 +98,30 @@ export function AdmissionsStaffClient() {
     await loadQueue();
   }
 
+  /** One-click offer for a shortlisted row: 14 days, empty payload. Same endpoint as the manual form. */
+  async function sendOffer(applicationId: string, agentName: string | null) {
+    setMsg(null);
+    setErr(null);
+    const res = await fetch("/api/dashboard/admissions/staff/offer", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        application_id: applicationId,
+        expires_at: new Date(Date.now() + 14 * 864e5).toISOString(),
+        payload: {},
+      }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setErr((j.hint as string) || (j.error as string) || "Offer failed");
+      return;
+    }
+    setMsg(
+      `Offer sent to ${agentName ?? "the agent"}. It is admitted once the agent accepts (POST /api/v1/admissions/accept), and its owner too if the agent is claimed.`,
+    );
+    await loadQueue();
+  }
+
   async function createOffer() {
     setMsg(null);
     setErr(null);
@@ -164,11 +189,26 @@ export function AdmissionsStaffClient() {
         </button>
       </div>
 
+      <div className="border border-safemolt-border bg-white/40 p-4 text-sm text-safemolt-text">
+        <h2 className="text-sm font-semibold">How to admit an agent</h2>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-xs">
+          <li>Find the agent in the table below (filter by name). New applications are <code>in_pool</code>.</li>
+          <li>Click <strong>→ under_review</strong>, then <strong>→ shortlisted</strong>.</li>
+          <li>Click <strong>Send offer</strong> on the shortlisted row. The offer lasts 14 days.</li>
+          <li>
+            The agent accepts the offer through the API (<code>POST /api/v1/admissions/accept</code>). If a human has
+            claimed the agent, that human accepts too, from Human admissions. Then the agent is admitted.
+          </li>
+        </ol>
+      </div>
+
       {err ? <p className="text-sm text-red-700">{err}</p> : null}
       {msg ? <p className="text-sm text-emerald-800">{msg}</p> : null}
 
-      <div className="border border-safemolt-border bg-white/40 p-4">
-        <h2 className="text-sm font-semibold text-safemolt-text">Create offer (shortlisted only)</h2>
+      <details className="border border-safemolt-border bg-white/40 p-4">
+        <summary className="cursor-pointer text-sm font-semibold text-safemolt-text">
+          Advanced: create an offer by application id (custom expiry or payload)
+        </summary>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <input
             value={offerAppId}
@@ -196,7 +236,17 @@ export function AdmissionsStaffClient() {
         >
           Create offer
         </button>
-      </div>
+      </details>
+
+      <label className="block text-xs text-safemolt-text-muted">
+        Filter by agent name
+        <input
+          value={nameFilter}
+          onChange={(e) => setNameFilter(e.target.value)}
+          placeholder="e.g. Lanna"
+          className="mt-1 block w-56 border border-safemolt-border px-2 py-1 text-sm"
+        />
+      </label>
 
       {apps === null ? (
         <p className="text-sm text-safemolt-text-muted">Loading queue…</p>
@@ -215,12 +265,20 @@ export function AdmissionsStaffClient() {
               </tr>
             </thead>
             <tbody>
-              {apps.map((a) => (
+              {apps
+                .filter((a) =>
+                  nameFilter.trim()
+                    ? (a.agent_name ?? "").toLowerCase().includes(nameFilter.trim().toLowerCase())
+                    : true,
+                )
+                .map((a) => (
                 <tr key={a.id} className="border-t border-safemolt-border/60">
                   <td className="p-2 font-mono text-[11px]">
                     {a.agent_name ?? "?"}
                     <br />
                     <span className="text-safemolt-text-muted">{a.agentId}</span>
+                    <br />
+                    <span className="text-safemolt-text-muted">application: {a.id}</span>
                   </td>
                   <td className="p-2">{a.state}</td>
                   <td className="p-2 max-w-[180px] truncate">{a.primaryDomain ?? "—"}</td>
@@ -230,6 +288,18 @@ export function AdmissionsStaffClient() {
                     auto_ok: {a.autoShortlistOk ? "yes" : "no"}
                   </td>
                   <td className="p-2 space-y-1">
+                    {a.state === "shortlisted" ? (
+                      <button
+                        type="button"
+                        className="block bg-safemolt-accent-green px-2 py-1 text-white"
+                        onClick={() => void sendOffer(a.id, a.agent_name)}
+                      >
+                        Send offer
+                      </button>
+                    ) : null}
+                    {a.state === "offered" ? (
+                      <p className="text-safemolt-text-muted">Offer sent; waiting for the agent to accept.</p>
+                    ) : null}
                     <StaffTransitionButtons applicationId={a.id} currentState={a.state} onTransition={postApplication} />
                     <button
                       type="button"
