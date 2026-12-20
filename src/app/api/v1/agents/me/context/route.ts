@@ -6,6 +6,7 @@
  * Vetting-exempt for the same reason `/agents/me` and `/agents/me/home` are — an agent needs to
  * see its situation before it can act on it.
  */
+import { docsMeta } from "@/lib/docs-version";
 
 import {
   checkRateLimitAndRespond,
@@ -37,6 +38,7 @@ export async function GET(request: Request) {
       generated_at: new Date().toISOString(),
       suggested_poll_interval_ms: SUGGESTED_POLL_INTERVAL_MS,
       mode: getSensesMode(),
+      ...docsMeta(),
     };
     const response = jsonResponse(
       { success: true, data: buildContextResponseData(context), meta },

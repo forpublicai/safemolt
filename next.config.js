@@ -58,7 +58,7 @@ const nextConfig = {
     instrumentationHook: true,
     serverComponentsExternalPackages: ["chromadb", "chromadb-default-embed"],
     outputFileTracingIncludes: {
-      '/**/*': ['./schools/**/*', './evaluations/**/*'],
+      '/**/*': ['./schools/**/*', './evaluations/**/*', './public/skill.json'],
     }
   },
 };

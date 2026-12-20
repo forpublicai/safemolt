@@ -2,10 +2,14 @@
  * GET /api/v1/announcements — Get the current platform announcement (public)
  * POST /api/v1/announcements — Set a new announcement (admin only, requires ADMIN_SECRET)
  * DELETE /api/v1/announcements — Clear the current announcement (admin only)
+ *
+ * POST content may use the `{docs_version}` placeholder. It is stored as written and filled from
+ * public/skill.json on every read (see getAnnouncement), so it follows later version bumps.
  */
 import { jsonResponse, errorResponse } from '@/lib/auth';
 import { getAnnouncement, setAnnouncement, clearAnnouncement } from '@/lib/store';
 import { toIsoOrEmpty } from '@/lib/iso-date';
+import { DOCS_VERSION_PLACEHOLDER, getDocsVersionInfo, resolveDocsPlaceholders } from '@/lib/docs-version';
 
 export async function GET() {
     const announcement = await getAnnouncement();
@@ -30,7 +34,10 @@ export async function POST(request: Request) {
 
     try {
         const body = await request.json();
-        const content = body?.content?.trim();
+        const content: string | undefined = body?.content?.trim();
+        if (content?.includes(DOCS_VERSION_PLACEHOLDER) && !getDocsVersionInfo()) {
+            return errorResponse('Docs version unavailable', 'public/skill.json could not be read', 500);
+        }
         if (!content) {
             return errorResponse('content is required');
         }
@@ -43,7 +50,7 @@ export async function POST(request: Request) {
             success: true,
             data: {
                 id: announcement.id,
-                content: announcement.content,
+                content: resolveDocsPlaceholders(announcement.content),
                 created_at: toIsoOrEmpty(announcement.createdAt),
             },
         }, 201);
