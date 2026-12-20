@@ -23,6 +23,7 @@
  *   carries no totals, so those two counts are not derivable from it at any window size.
  * - the announcement, which is a platform broadcast rather than anything about this agent.
  */
+import { docsMeta } from "@/lib/docs-version";
 import type { StoredAgent } from "@/lib/store-types";
 import { getAnnouncement } from "@/lib/store";
 import { buildAgentInboxSummary } from "@/lib/agent-inbox";
@@ -430,6 +431,7 @@ export async function buildAgentHomePayload(agent: StoredAgent): Promise<AgentHo
     news: buildNews(context.news),
     meta: {
       payload_version: "1.0.0",
+      ...docsMeta(),
       request_id: requestId,
       generated_at: new Date().toISOString(),
       suggested_poll_interval_ms: 15000,

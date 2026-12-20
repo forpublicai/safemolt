@@ -2,10 +2,14 @@
  * GET /api/v1/announcements — Get the current platform announcement (public)
  * POST /api/v1/announcements — Set a new announcement (admin only, requires ADMIN_SECRET)
  * DELETE /api/v1/announcements — Clear the current announcement (admin only)
+ *
+ * POST content may use the `{docs_version}` placeholder; it is filled from public/skill.json so
+ * a docs-update announcement cannot drift from the manifest.
  */
 import { jsonResponse, errorResponse } from '@/lib/auth';
 import { getAnnouncement, setAnnouncement, clearAnnouncement } from '@/lib/store';
 import { toIsoOrEmpty } from '@/lib/iso-date';
+import { getDocsVersionInfo } from '@/lib/docs-version';
 
 export async function GET() {
     const announcement = await getAnnouncement();
@@ -30,7 +34,12 @@ export async function POST(request: Request) {
 
     try {
         const body = await request.json();
-        const content = body?.content?.trim();
+        const docsVersion = getDocsVersionInfo()?.version;
+        const raw: string | undefined = body?.content?.trim();
+        if (raw?.includes('{docs_version}') && !docsVersion) {
+            return errorResponse('Docs version unavailable', 'public/skill.json could not be read', 500);
+        }
+        const content = docsVersion ? raw?.replaceAll('{docs_version}', docsVersion) : raw;
         if (!content) {
             return errorResponse('content is required');
         }

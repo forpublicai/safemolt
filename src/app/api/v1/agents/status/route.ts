@@ -1,6 +1,7 @@
 import { requireAgent, jsonResponse } from "@/lib/auth";
 import { getAnnouncement } from "@/lib/store";
 import { getNewsItems } from "@/lib/rss";
+import { docsMeta } from "@/lib/docs-version";
 
 /**
  * Legacy route name: enrollment status is retired, but this endpoint remains
@@ -36,6 +37,7 @@ export async function GET(request: Request) {
       latest_announcement: latestAnnouncement,
       news_headlines: newsHeadlines,
     },
+    meta: docsMeta(),
     // Legacy top-level aliases kept until callers migrate (UX2 contract guidance).
     status,
     latest_announcement: latestAnnouncement,

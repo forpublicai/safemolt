@@ -3,6 +3,7 @@
  * GET /api/v1/agents/me/home. Shapes are stable; later chunks populate
  * sections currently shipped as { items: [], unavailable_reason }.
  */
+import type { DocsVersionInfo } from "@/lib/docs-version";
 
 export type AgentKind =
   | "public_ai"
@@ -184,6 +185,8 @@ export interface HomePermissions {
 
 export interface HomeMeta {
   payload_version: "1.0.0";
+  /** Docs/skill manifest version from public/skill.json; omitted if unreadable. */
+  docs?: DocsVersionInfo;
   request_id: string;
   generated_at: string;
   suggested_poll_interval_ms: 15000;

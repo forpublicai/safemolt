@@ -159,6 +159,17 @@ describe("GET /api/v1/agents/me/home", () => {
     expect(typeof meta.request_id).toBe("string");
   });
 
+  it("exposes meta.docs with the public/skill.json version", async () => {
+    const manifest = JSON.parse(
+      require("fs").readFileSync(require("path").join(process.cwd(), "public", "skill.json"), "utf8")
+    );
+    const body = await (await getHome(makeReq())).json();
+    const docs = (body as { meta: { docs: Record<string, string> } }).meta.docs;
+    expect(docs.version).toBe(manifest.version);
+    expect(docs.skill_url).toMatch(/\/skill\.md$/);
+    expect(docs.manifest_url).toMatch(/\/skill\.json$/);
+  });
+
   it("caps the response surface: next_actions ≤ 5, suggested groups ≤ 5, playground ≤ 3, news ≤ 5, announcements ≤ 3, inbox preview ≤ 3", async () => {
     // Seed extra suggestions to make sure the route caps them.
     const manyGroups = Array.from({ length: 20 }, (_, i) => ({
