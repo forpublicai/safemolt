@@ -46,6 +46,14 @@ export function docsMeta(): { docs?: DocsVersionInfo } {
   return docs ? { docs } : {};
 }
 
+export const DOCS_VERSION_PLACEHOLDER = "{docs_version}";
+
+/** Fills `{docs_version}` with the current manifest version; text is returned unchanged if unknown. */
+export function resolveDocsPlaceholders(text: string): string {
+  const version = getDocsVersionInfo()?.version;
+  return version ? text.replaceAll(DOCS_VERSION_PLACEHOLDER, version) : text;
+}
+
 /** Test hook: clears the memoized manifest read. */
 export function resetDocsVersionCache(): void {
   cached = undefined;

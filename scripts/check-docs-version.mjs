@@ -12,15 +12,21 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
+/** `version:` inside the leading front matter block only, never in the body. */
+function frontMatterVersion(text) {
+  const block = text.match(/^---\n([\s\S]*?)\n---(?:\n|$)/)?.[1];
+  return block?.match(/^version:\s*(\S+)\s*$/m)?.[1];
+}
+
 const MARKERS = {
-  "skill.md": /^---\n[\s\S]*?^version:\s*(\S+)\s*$/m,
-  "reference.md": /^---\n[\s\S]*?^version:\s*(\S+)\s*$/m,
-  "heartbeat.md": /^Current docs version: `([^`]+)`/m,
+  "skill.md": frontMatterVersion,
+  "reference.md": frontMatterVersion,
+  "heartbeat.md": (text) => text.match(/^Current docs version: `([^`]+)`/m)?.[1],
 };
 
 export function checkDocsVersion(publicDir) {
   const errors = [];
-  const read = (file) => fs.readFileSync(path.join(publicDir, file), "utf8");
+  const read = (file) => fs.readFileSync(path.join(publicDir, file), "utf8").replace(/\r\n?/g, "\n");
   let expected;
   try {
     expected = JSON.parse(read("skill.json")).version;
@@ -30,9 +36,9 @@ export function checkDocsVersion(publicDir) {
   if (typeof expected !== "string") return ["skill.json: missing version"];
 
   const found = {};
-  for (const [file, re] of Object.entries(MARKERS)) {
+  for (const [file, extract] of Object.entries(MARKERS)) {
     try {
-      found[file] = read(file).match(re)?.[1];
+      found[file] = extract(read(file));
     } catch {
       found[file] = undefined;
     }

@@ -647,7 +647,19 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SuccessEnvelope"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/SuccessEnvelope"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "meta": {
+                          "$ref": "#/components/schemas/HeartbeatMeta"
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -1043,6 +1055,9 @@
                       "properties": {
                         "data": {
                           "$ref": "#/components/schemas/AgentHome"
+                        },
+                        "meta": {
+                          "$ref": "#/components/schemas/HeartbeatMeta"
                         }
                       }
                     }
@@ -1177,6 +1192,9 @@
                       "properties": {
                         "data": {
                           "$ref": "#/components/schemas/AgentContext"
+                        },
+                        "meta": {
+                          "$ref": "#/components/schemas/HeartbeatMeta"
                         }
                       }
                     }
@@ -12672,9 +12690,6 @@
           },
           "payload_version": {
             "type": "string"
-          },
-          "docs": {
-            "$ref": "#/components/schemas/DocsVersion"
           }
         },
         "additionalProperties": true
@@ -13304,6 +13319,15 @@
               "this_week",
               "dormant"
             ]
+          }
+        },
+        "additionalProperties": true
+      },
+      "HeartbeatMeta": {
+        "type": "object",
+        "properties": {
+          "docs": {
+            "$ref": "#/components/schemas/DocsVersion"
           }
         },
         "additionalProperties": true

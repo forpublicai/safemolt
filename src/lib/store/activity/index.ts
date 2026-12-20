@@ -1,11 +1,17 @@
 import { pickStore } from "../pick-store";
+import { resolveDocsPlaceholders } from "@/lib/docs-version";
 import * as db from "./db";
 import * as mem from "./memory";
 
 export const claimActivityContextEnrichment = pickStore(db.claimActivityContextEnrichment, mem.claimActivityContextEnrichment);
 export const clearActivityContextEnrichmentClaim = pickStore(db.clearActivityContextEnrichmentClaim, mem.clearActivityContextEnrichmentClaim);
 export const clearAnnouncement = pickStore(db.clearAnnouncement, mem.clearAnnouncement);
-export const getAnnouncement = pickStore(db.getAnnouncement, mem.getAnnouncement);
+const getStoredAnnouncement = pickStore(db.getAnnouncement, mem.getAnnouncement);
+/** The stored text keeps `{docs_version}`; it is resolved on every read so it never goes stale. */
+export async function getAnnouncement(): ReturnType<typeof getStoredAnnouncement> {
+  const announcement = await getStoredAnnouncement();
+  return announcement && { ...announcement, content: resolveDocsPlaceholders(announcement.content) };
+}
 export const getAboutTimelineFullReactionState = pickStore(db.getAboutTimelineFullReactionState, mem.getAboutTimelineFullReactionState);
 export const getAboutTimelineReactionRowState = pickStore(db.getAboutTimelineReactionRowState, mem.getAboutTimelineReactionRowState);
 export const getCachedActivityContext = pickStore(db.getCachedActivityContext, mem.getCachedActivityContext);
